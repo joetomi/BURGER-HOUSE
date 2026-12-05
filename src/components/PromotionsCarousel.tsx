@@ -20,6 +20,7 @@ interface Promotion {
 
 const PROMOTIONS = (promotionsContent.items as Promotion[]).filter((promotion) => promotion.enabled !== false);
 const STORY_DURATION = 6500;
+const SLIDE_TRANSITION_DURATION = 0.55;
 
 export const PromotionsCarousel: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -64,12 +65,11 @@ export const PromotionsCarousel: React.FC = () => {
 
   if (!activePromotion) return null;
 
-  const showPrevious = () => {
-    setRequestedIndex((current) => (current - 1 + PROMOTIONS.length) % PROMOTIONS.length);
-  };
-
-  const showNext = () => {
-    setRequestedIndex((current) => (current + 1) % PROMOTIONS.length);
+  const showAdjacent = (direction: -1 | 1) => {
+    const index = (activeIndex + direction + PROMOTIONS.length) % PROMOTIONS.length;
+    setRequestedIndex(index);
+    const status = imageStates[PROMOTIONS[index].image];
+    if (status === "ready" || status === "error") setActiveIndex(index);
   };
 
   const activeTitle = language === "ar" ? activePromotion.titleAr : activePromotion.titleEn || activePromotion.titleAr;
@@ -109,55 +109,72 @@ export const PromotionsCarousel: React.FC = () => {
             ))}
           </div>
 
-          {Object.keys(imageStates).map((src) => (
-            <div key={src} hidden={src !== activePromotion.image} className="absolute inset-0">
-              <DecodedImage
-                src={src}
-                alt={src === activePromotion.image ? activeTitle : ""}
-                fit="cover"
-                onSettled={settleImage}
-              />
-            </div>
-          ))}
-
-          <div className="absolute inset-0">
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/10" />
-
-            <button
-              type="button"
-              onClick={showPrevious}
-              aria-label={isArabic ? "المنشور السابق" : "Previous post"}
-              className="absolute inset-y-0 left-0 z-20 w-1/2 cursor-pointer bg-transparent"
-            />
-            <button
-              type="button"
-              onClick={showNext}
-              aria-label={isArabic ? "المنشور التالي" : "Next post"}
-              className="absolute inset-y-0 right-0 z-20 w-1/2 cursor-pointer bg-transparent"
-            />
-
-            {activeImageSettled && (
-              <div
-                className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 p-6 text-white sm:p-8 md:p-10 ${isArabic ? "text-right" : "text-left"}`}
-                dir={isArabic ? "rtl" : "ltr"}
+          {Object.keys(imageStates).map((src) => {
+            const isActive = src === activePromotion.image;
+            return (
+              <motion.div
+                key={src}
+                aria-hidden={!isActive}
+                initial={false}
+                animate={{ opacity: isActive ? 1 : 0 }}
+                transition={{ duration: shouldReduceMotion ? 0 : SLIDE_TRANSITION_DURATION, ease: "easeOut" }}
+                style={{ zIndex: isActive ? 1 : 0 }}
+                className="pointer-events-none absolute inset-0"
               >
-                <span className={`mb-3 inline-flex rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-[10px] font-semibold text-white/80 backdrop-blur-md ${isArabic ? "font-cairo" : "font-poppins"}`}>
-                  {isArabic ? "منشوراتنا المميزة" : "Featured Posts"}
-                </span>
-                <h2 className={`${isArabic ? "font-cairo" : "font-poppins"} text-3xl font-bold sm:text-4xl`}>{activeTitle}</h2>
-                <p className={`mt-2 ${isArabic ? "font-cairo" : "font-poppins"} text-sm text-white/75 sm:text-base`}>{activeCaption}</p>
-                <a
-                  href={activePromotion.postUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`pointer-events-auto mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#D4A017]/60 hover:bg-[#D4A017]/15 ${isArabic ? "font-cairo" : "font-poppins"}`}
-                >
-                  {isArabic ? "عرض المنشور" : "View Post"}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            )}
-          </div>
+                <DecodedImage
+                  src={src}
+                  alt={isActive ? activeTitle : ""}
+                  fit="cover"
+                  onSettled={settleImage}
+                />
+              </motion.div>
+            );
+          })}
+
+          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black via-black/25 to-black/10" />
+
+          {PROMOTIONS.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => showAdjacent(-1)}
+                aria-label={isArabic ? "المنشور السابق" : "Previous post"}
+                className="absolute inset-y-0 left-0 z-20 w-1/2 touch-manipulation cursor-pointer bg-transparent"
+              />
+              <button
+                type="button"
+                onClick={() => showAdjacent(1)}
+                aria-label={isArabic ? "المنشور التالي" : "Next post"}
+                className="absolute inset-y-0 right-0 z-20 w-1/2 touch-manipulation cursor-pointer bg-transparent"
+              />
+            </>
+          )}
+
+          {activeImageSettled && (
+            <motion.div
+              key={activePromotion.id}
+              initial={{ opacity: shouldReduceMotion ? 1 : 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: shouldReduceMotion ? 0 : SLIDE_TRANSITION_DURATION, ease: "easeOut" }}
+              className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 p-6 text-white sm:p-8 md:p-10 ${isArabic ? "text-right" : "text-left"}`}
+              dir={isArabic ? "rtl" : "ltr"}
+            >
+              <span className={`mb-3 inline-flex rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-[10px] font-semibold text-white/80 backdrop-blur-md ${isArabic ? "font-cairo" : "font-poppins"}`}>
+                {isArabic ? "منشوراتنا المميزة" : "Featured Posts"}
+              </span>
+              <h2 className={`${isArabic ? "font-cairo" : "font-poppins"} text-3xl font-bold sm:text-4xl`}>{activeTitle}</h2>
+              <p className={`mt-2 ${isArabic ? "font-cairo" : "font-poppins"} text-sm text-white/75 sm:text-base`}>{activeCaption}</p>
+              <a
+                href={activePromotion.postUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`pointer-events-auto mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#D4A017]/60 hover:bg-[#D4A017]/15 ${isArabic ? "font-cairo" : "font-poppins"}`}
+              >
+                {isArabic ? "عرض المنشور" : "View Post"}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            </motion.div>
+          )}
         </div>
       </div>
     </section>
