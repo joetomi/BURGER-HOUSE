@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import React, { useCallback, useEffect, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ExternalLink } from "lucide-react";
 import promotionsContent from "@/data/promotions.json";
 import { useLanguage } from "@/context/LanguageContext";
+import { DecodedImage, type ImageStatus } from "./DecodedImage";
 
 interface Promotion {
   id: string;
@@ -22,37 +23,55 @@ const STORY_DURATION = 6500;
 
 export const PromotionsCarousel: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [requestedIndex, setRequestedIndex] = useState(0);
+  const [imageStates, setImageStates] = useState<Record<string, ImageStatus | undefined>>(() =>
+    PROMOTIONS.length ? { [PROMOTIONS[0].image]: "loading" } : {},
+  );
   const shouldReduceMotion = useReducedMotion();
   const { language } = useLanguage();
+  const activePromotion = PROMOTIONS[activeIndex];
+  const requestedPromotion = PROMOTIONS[requestedIndex];
+  const activeStatus = activePromotion && imageStates[activePromotion.image];
+  const requestedStatus = requestedPromotion && imageStates[requestedPromotion.image];
+  const activeImageSettled = activeStatus === "ready" || activeStatus === "error";
 
-  useEffect(() => {
-    PROMOTIONS.forEach((promotion) => {
-      const image = new Image();
-      image.src = promotion.image;
-    });
+  const loadImage = useCallback((src: string) => {
+    setImageStates((states) => states[src] ? states : { ...states, [src]: "loading" });
+  }, []);
+
+  const settleImage = useCallback((src: string, status: Exclude<ImageStatus, "loading">) => {
+    setImageStates((states) => ({ ...states, [src]: status }));
   }, []);
 
   useEffect(() => {
-    if (shouldReduceMotion || PROMOTIONS.length < 2) return;
+    if (!requestedPromotion) return;
+    if (requestedStatus === "ready" || requestedStatus === "error") {
+      setActiveIndex(requestedIndex);
+    } else {
+      loadImage(requestedPromotion.image);
+    }
+  }, [loadImage, requestedIndex, requestedPromotion, requestedStatus]);
 
-    const timeout = window.setTimeout(() => {
-      setActiveIndex((current) => (current + 1) % PROMOTIONS.length);
-    }, STORY_DURATION);
+  useEffect(() => {
+    if (!activeImageSettled || activeIndex !== requestedIndex || PROMOTIONS.length < 2) return;
+    const nextIndex = (activeIndex + 1) % PROMOTIONS.length;
+    loadImage(PROMOTIONS[nextIndex].image);
 
+    if (shouldReduceMotion) return;
+    const timeout = window.setTimeout(() => setRequestedIndex(nextIndex), STORY_DURATION);
     return () => window.clearTimeout(timeout);
-  }, [activeIndex, shouldReduceMotion]);
+  }, [activeImageSettled, activeIndex, loadImage, requestedIndex, shouldReduceMotion]);
 
-  if (PROMOTIONS.length === 0) return null;
+  if (!activePromotion) return null;
 
   const showPrevious = () => {
-    setActiveIndex((current) => (current - 1 + PROMOTIONS.length) % PROMOTIONS.length);
+    setRequestedIndex((current) => (current - 1 + PROMOTIONS.length) % PROMOTIONS.length);
   };
 
   const showNext = () => {
-    setActiveIndex((current) => (current + 1) % PROMOTIONS.length);
+    setRequestedIndex((current) => (current + 1) % PROMOTIONS.length);
   };
 
-  const activePromotion = PROMOTIONS[activeIndex];
   const activeTitle = language === "ar" ? activePromotion.titleAr : activePromotion.titleEn || activePromotion.titleAr;
   const activeCaption = language === "ar" ? activePromotion.captionAr : activePromotion.captionEn || activePromotion.captionAr;
   const isArabic = language === "ar";
@@ -76,12 +95,12 @@ export const PromotionsCarousel: React.FC = () => {
             {PROMOTIONS.map((promotion, index) => (
               <div key={promotion.id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25 shadow-sm">
                 <motion.div
-                  key={`${activeIndex}-${promotion.id}`}
+                  key={`${activeIndex}-${activeImageSettled}-${promotion.id}`}
                   className="h-full w-full origin-left rounded-full bg-white"
                   initial={{ scaleX: index < activeIndex ? 1 : 0 }}
-                  animate={{ scaleX: index <= activeIndex ? 1 : 0 }}
+                  animate={{ scaleX: index < activeIndex || (index === activeIndex && activeImageSettled) ? 1 : 0 }}
                   transition={
-                    index === activeIndex && !shouldReduceMotion
+                    index === activeIndex && activeImageSettled && !shouldReduceMotion
                       ? { duration: STORY_DURATION / 1000, ease: "linear" }
                       : { duration: 0 }
                   }
@@ -90,37 +109,34 @@ export const PromotionsCarousel: React.FC = () => {
             ))}
           </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activePromotion.id}
-              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, scale: 1.015 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.99 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.55, ease: "easeOut" }}
-              className="absolute inset-0"
-            >
-              <img
-                src={activePromotion.image}
-                alt={activeTitle}
-                className="h-full w-full object-cover"
-                loading="eager"
-                decoding="async"
+          {Object.keys(imageStates).map((src) => (
+            <div key={src} hidden={src !== activePromotion.image} className="absolute inset-0">
+              <DecodedImage
+                src={src}
+                alt={src === activePromotion.image ? activeTitle : ""}
+                fit="cover"
+                onSettled={settleImage}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/10" />
+            </div>
+          ))}
 
-              <button
-                type="button"
-                onClick={showPrevious}
-                aria-label={isArabic ? "المنشور السابق" : "Previous post"}
-                className="absolute inset-y-0 left-0 z-20 w-1/2 cursor-pointer bg-transparent"
-              />
-              <button
-                type="button"
-                onClick={showNext}
-                aria-label={isArabic ? "المنشور التالي" : "Next post"}
-                className="absolute inset-y-0 right-0 z-20 w-1/2 cursor-pointer bg-transparent"
-              />
+          <div className="absolute inset-0">
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-black/10" />
 
+            <button
+              type="button"
+              onClick={showPrevious}
+              aria-label={isArabic ? "المنشور السابق" : "Previous post"}
+              className="absolute inset-y-0 left-0 z-20 w-1/2 cursor-pointer bg-transparent"
+            />
+            <button
+              type="button"
+              onClick={showNext}
+              aria-label={isArabic ? "المنشور التالي" : "Next post"}
+              className="absolute inset-y-0 right-0 z-20 w-1/2 cursor-pointer bg-transparent"
+            />
+
+            {activeImageSettled && (
               <div
                 className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 p-6 text-white sm:p-8 md:p-10 ${isArabic ? "text-right" : "text-left"}`}
                 dir={isArabic ? "rtl" : "ltr"}
@@ -140,8 +156,8 @@ export const PromotionsCarousel: React.FC = () => {
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </div>
-            </motion.div>
-          </AnimatePresence>
+            )}
+          </div>
         </div>
       </div>
     </section>

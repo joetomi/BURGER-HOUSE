@@ -17,10 +17,6 @@
   html {
     scroll-behavior: smooth;
     background-color: #0F0F0F;
-    background-image: linear-gradient(rgba(15, 15, 15, 0.35), rgba(15, 15, 15, 0.35)), url('/pattern.jpg');
-    background-repeat: repeat;
-    background-size: 650px 650px;
-    background-attachment: scroll;
     color: var(--text-primary);
     font-family: 'Poppins', sans-serif;
   }
@@ -84,7 +80,49 @@
 @supports (overflow: clip) {
   body { overflow-x: clip; }
 }
-#root { min-height: 100svh; }
+#root {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+}
+
+.site-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-size: 650px 650px;
+  animation: site-pattern-in 240ms ease-out both;
+}
+
+.image-skeleton {
+  background: #171614;
+  overflow: hidden;
+}
+
+.image-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 219, 147, 0.11) 50%, transparent 80%);
+  animation: image-skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes site-pattern-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes image-skeleton-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-pattern,
+  .image-skeleton::after { animation: none; }
+}
+
 .install-menu-card {
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   left: max(1rem, env(safe-area-inset-left, 0px));
