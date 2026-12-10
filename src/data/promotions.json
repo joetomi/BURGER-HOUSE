@@ -9,6 +9,7 @@
       "captionAr": "جديدنا: عصير برتقال طبيعي ومنعش 🍊",
       "captionEn": "New: fresh and refreshing orange juice.",
       "postUrl": "https://www.facebook.com/burgerhousemisurata/posts/pfbid02LoB3iTvwpE55jGkcoBQSh2mCaCjZUzv2Xy4c1kKxwuVig5qkUEqeYF6NiAJXM82dl",
+      "postUrlVisible": true,
       "enabled": true
     },
     {
@@ -19,6 +20,7 @@
       "captionAr": "كساديا لحم بطابع برجر هاوس 💛",
       "captionEn": "Beef quesadilla, Burger House style.",
       "postUrl": "https://www.facebook.com/burgerhousemisurata/posts/pfbid028iNaFwoAU99Qz1eGugPj9xXwqbYGj542UQ1zjwe2pVczoDNSKozYSGUZBKKWgmo2l",
+      "postUrlVisible": true,
       "enabled": true
     },
     {
@@ -28,7 +30,8 @@
       "titleEn": "New Promotion",
       "captionAr": "أضف وصف المنشور",
       "captionEn": "Add promotion caption",
-      "postUrl": "https://www.facebook.com/burgerhousemisurata",
+      "postUrl": "https://www.instagram.com/p/Dgc8qaqiJFc/?img_index=2&jplx=NDB2OTM5YTBia2t6",
+      "postUrlVisible": true,
       "enabled": true
     }
   ]
