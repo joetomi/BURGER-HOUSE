@@ -33,6 +33,18 @@
       "postUrl": "https://www.instagram.com/p/Dgc8qaqiJFc/?img_index=2&jplx=NDB2OTM5YTBia2t6",
       "postUrlVisible": true,
       "enabled": true
+    },
+    {
+      "id": "burger-house-tour",
+      "image": "/ad-burger-house-tour.mp4",
+      "poster": "/ad-burger-house-tour-poster.jpg",
+      "titleAr": "جولة في برجر هاوس",
+      "titleEn": "Inside Burger House",
+      "captionAr": "من القهوة المختصة إلى البرجر الطازج في مكان واحد 🍔☕",
+      "captionEn": "From specialty coffee to fresh burgers in one place.",
+      "postUrl": "",
+      "postUrlVisible": false,
+      "enabled": true
     }
   ]
 }

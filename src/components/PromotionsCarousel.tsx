@@ -6,10 +6,13 @@ import { ExternalLink } from "lucide-react";
 import promotionsContent from "@/data/promotions.json";
 import { useLanguage } from "@/context/LanguageContext";
 import { DecodedImage, type ImageStatus } from "./DecodedImage";
+import { DecodedVideo } from "./DecodedVideo";
+import { isVideoSrc } from "@/lib/media";
 
 interface Promotion {
   id: string;
   image: string;
+  poster?: string;
   titleAr: string;
   titleEn: string;
   captionAr: string;
@@ -29,6 +32,7 @@ export const PromotionsCarousel: React.FC = () => {
   const [imageStates, setImageStates] = useState<Record<string, ImageStatus | undefined>>(() =>
     PROMOTIONS.length ? { [PROMOTIONS[0].image]: "loading" } : {},
   );
+  const [videoDurations, setVideoDurations] = useState<Record<string, number | undefined>>({});
   const shouldReduceMotion = useReducedMotion();
   const { language } = useLanguage();
   const activePromotion = PROMOTIONS[activeIndex];
@@ -36,6 +40,10 @@ export const PromotionsCarousel: React.FC = () => {
   const activeStatus = activePromotion && imageStates[activePromotion.image];
   const requestedStatus = requestedPromotion && imageStates[requestedPromotion.image];
   const activeImageSettled = activeStatus === "ready" || activeStatus === "error";
+  const activeIsVideo = Boolean(activePromotion && isVideoSrc(activePromotion.image));
+  const activeDuration = activeIsVideo
+    ? (videoDurations[activePromotion.image] ?? 27500)
+    : STORY_DURATION;
 
   const loadImage = useCallback((src: string) => {
     setImageStates((states) => states[src] ? states : { ...states, [src]: "loading" });
@@ -43,6 +51,10 @@ export const PromotionsCarousel: React.FC = () => {
 
   const settleImage = useCallback((src: string, status: Exclude<ImageStatus, "loading">) => {
     setImageStates((states) => ({ ...states, [src]: status }));
+  }, []);
+
+  const recordVideoDuration = useCallback((src: string, durationMs: number) => {
+    setVideoDurations((durations) => durations[src] === durationMs ? durations : { ...durations, [src]: durationMs });
   }, []);
 
   useEffect(() => {
@@ -59,18 +71,18 @@ export const PromotionsCarousel: React.FC = () => {
     const nextIndex = (activeIndex + 1) % PROMOTIONS.length;
     loadImage(PROMOTIONS[nextIndex].image);
 
-    if (shouldReduceMotion) return;
+    if (shouldReduceMotion || (activeIsVideo && activeStatus !== "error")) return;
     const timeout = window.setTimeout(() => setRequestedIndex(nextIndex), STORY_DURATION);
     return () => window.clearTimeout(timeout);
-  }, [activeImageSettled, activeIndex, loadImage, requestedIndex, shouldReduceMotion]);
+  }, [activeImageSettled, activeIndex, activeIsVideo, activeStatus, loadImage, requestedIndex, shouldReduceMotion]);
 
   if (!activePromotion) return null;
 
   const showAdjacent = (direction: -1 | 1) => {
     const index = (activeIndex + direction + PROMOTIONS.length) % PROMOTIONS.length;
+    loadImage(PROMOTIONS[index].image);
     setRequestedIndex(index);
-    const status = imageStates[PROMOTIONS[index].image];
-    if (status === "ready" || status === "error") setActiveIndex(index);
+    setActiveIndex(index);
   };
 
   const activeTitle = language === "ar" ? activePromotion.titleAr : activePromotion.titleEn || activePromotion.titleAr;
@@ -89,7 +101,7 @@ export const PromotionsCarousel: React.FC = () => {
       </div>
 
       <div className="mx-auto w-full max-w-[400px]">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] border border-white/10 bg-[#111111] shadow-[0_24px_70px_rgba(0,0,0,0.38)]">
+        <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border border-white/10 bg-[#111111] shadow-[0_24px_70px_rgba(0,0,0,0.38)]">
           <div
             className="pointer-events-none absolute inset-x-0 top-0 z-40 flex gap-1.5 p-4"
             dir="ltr"
@@ -104,7 +116,7 @@ export const PromotionsCarousel: React.FC = () => {
                   animate={{ scaleX: index < activeIndex || (index === activeIndex && activeImageSettled) ? 1 : 0 }}
                   transition={
                     index === activeIndex && activeImageSettled && !shouldReduceMotion
-                      ? { duration: STORY_DURATION / 1000, ease: "linear" }
+                      ? { duration: activeDuration / 1000, ease: "linear" }
                       : { duration: 0 }
                   }
                 />
@@ -114,6 +126,8 @@ export const PromotionsCarousel: React.FC = () => {
 
           {Object.keys(imageStates).map((src) => {
             const isActive = src === activePromotion.image;
+            const slide = PROMOTIONS.find((promotion) => promotion.image === src);
+            const isVideo = isVideoSrc(src);
             return (
               <motion.div
                 key={src}
@@ -124,12 +138,28 @@ export const PromotionsCarousel: React.FC = () => {
                 style={{ zIndex: isActive ? 1 : 0 }}
                 className="pointer-events-none absolute inset-0"
               >
-                <DecodedImage
-                  src={src}
-                  alt={isActive ? activeTitle : ""}
-                  fit="cover"
-                  onSettled={settleImage}
-                />
+                {isVideo ? (
+                  <DecodedVideo
+                    src={src}
+                    poster={slide?.poster}
+                    active={isActive}
+                    loop={PROMOTIONS.length === 1 || Boolean(shouldReduceMotion)}
+                    onSettled={settleImage}
+                    onDurationChange={recordVideoDuration}
+                    onEnded={() => {
+                      if (PROMOTIONS.length > 1 && !shouldReduceMotion && isActive) {
+                        setRequestedIndex((activeIndex + 1) % PROMOTIONS.length);
+                      }
+                    }}
+                  />
+                ) : (
+                  <DecodedImage
+                    src={src}
+                    alt={isActive ? activeTitle : ""}
+                    fit="cover"
+                    onSettled={settleImage}
+                  />
+                )}
               </motion.div>
             );
           })}

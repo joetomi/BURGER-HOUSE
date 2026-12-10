@@ -31,6 +31,7 @@ export interface PendingImage {
 export interface AdminPromotion {
   id: string;
   image: string;
+  poster?: string;
   titleAr: string;
   titleEn: string;
   captionAr: string;

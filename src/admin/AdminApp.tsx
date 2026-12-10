@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { getAdminSession, loadAdminContent, loginAdmin, logoutAdmin, publishAdminContent } from "./api";
 import { useSessionScroll, useSessionState } from "@/lib/session";
+import { isVideoSrc } from "@/lib/media";
 import { ImageCropPicker } from "./ImageCropDialog";
 import type {
   AdminContentResponse,
@@ -635,11 +636,23 @@ const PromotionsEditor: React.FC<{
               <div>
                 <div className="aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-black/30">
                   {promotion.image ? (
-                    <img
-                      src={promotion.pendingImage?.previewUrl || promotion.image}
-                      alt={promotion.titleAr}
-                      className="h-full w-full object-cover"
-                    />
+                    !promotion.pendingImage && isVideoSrc(promotion.image) ? (
+                      <video
+                        src={promotion.image}
+                        poster={promotion.poster}
+                        muted
+                        loop
+                        playsInline
+                        autoPlay
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <img
+                        src={promotion.pendingImage?.previewUrl || promotion.image}
+                        alt={promotion.titleAr}
+                        className="h-full w-full object-cover"
+                      />
+                    )
                   ) : (
                     <div className="flex h-full items-center justify-center text-white/25">
                       <ImagePlus className="h-9 w-9" />

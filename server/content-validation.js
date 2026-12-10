@@ -1,5 +1,5 @@
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-const IMAGE_PATTERN = /^\/(?:promotions\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp)|ad-[a-z0-9._-]+\.(?:jpg|jpeg|png|webp))$/i;
+const IMAGE_PATTERN = /^\/(?:promotions\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp|mp4|webm)|ad-[a-z0-9._-]+\.(?:jpg|jpeg|png|webp|mp4|webm))$/i;
 
 const cleanText = (value, label, maxLength = 120) => {
   if (typeof value !== "string") throw new Error(`${label} غير صالح.`);
@@ -127,10 +127,15 @@ export const validatePromotions = (promotions) => {
 
     const image = cleanText(promotion?.image, "صورة المنشور", 180);
     if (!IMAGE_PATTERN.test(image)) throw new Error("مسار صورة المنشور غير صالح.");
+    const poster = typeof promotion?.poster === "string" && promotion.poster.trim()
+      ? cleanText(promotion.poster, "صورة الغلاف", 180)
+      : undefined;
+    if (poster && !IMAGE_PATTERN.test(poster)) throw new Error("مسار صورة الغلاف غير صالح.");
 
     return {
       id,
       image,
+      ...(poster ? { poster } : {}),
       titleAr: cleanText(promotion?.titleAr, "عنوان المنشور بالعربية"),
       titleEn: cleanText(promotion?.titleEn || promotion?.titleAr, "عنوان المنشور بالإنجليزية"),
       captionAr: cleanText(promotion?.captionAr, "وصف المنشور بالعربية", 300),
