@@ -609,7 +609,8 @@ const PromotionsEditor: React.FC<{
         titleEn: "New Promotion",
         captionAr: "أضف وصف المنشور",
         captionEn: "Add promotion caption",
-        postUrl: "https://www.facebook.com/burgerhousemisurata",
+        postUrl: "",
+        postUrlVisible: false,
         enabled: true,
       },
     ]);
@@ -672,20 +673,45 @@ const PromotionsEditor: React.FC<{
                   </label>
                 </div>
                 <label className="mt-3 block">
-                  <span className="mb-1.5 block text-xs text-white/45">رابط منشور Facebook</span>
-                  <input dir="ltr" value={promotion.postUrl} onChange={(event) => update(promotion.id, { postUrl: event.target.value })} className={inputClass} />
+                  <span className="mb-1.5 block text-xs text-white/45">رابط المنشور</span>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    placeholder="https://..."
+                    value={promotion.postUrl}
+                    onChange={(event) => {
+                      const nextUrl = event.target.value;
+                      const patch: Partial<AdminPromotion> = { postUrl: nextUrl };
+                      if (!promotion.postUrl.trim() && nextUrl.trim()) {
+                        patch.postUrlVisible = true;
+                      }
+                      update(promotion.id, patch);
+                    }}
+                    className={inputClass}
+                  />
                 </label>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/60 transition hover:bg-white/10">
-                    <input
-                      type="checkbox"
-                      checked={promotion.enabled}
-                      onChange={(event) => update(promotion.id, { enabled: event.target.checked })}
-                      className="h-4 w-4 accent-[#D4A017]"
-                    />
-                    إظهار المنشور
-                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/60 transition hover:bg-white/10">
+                      <input
+                        type="checkbox"
+                        checked={promotion.enabled}
+                        onChange={(event) => update(promotion.id, { enabled: event.target.checked })}
+                        className="h-4 w-4 accent-[#D4A017]"
+                      />
+                      إظهار المنشور
+                    </label>
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white/60 transition hover:bg-white/10">
+                      <input
+                        type="checkbox"
+                        checked={promotion.postUrlVisible !== false}
+                        onChange={(event) => update(promotion.id, { postUrlVisible: event.target.checked })}
+                        className="h-4 w-4 accent-[#D4A017]"
+                      />
+                      إظهار زر عرض المنشور
+                    </label>
+                  </div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"

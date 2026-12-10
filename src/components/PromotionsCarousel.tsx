@@ -14,7 +14,8 @@ interface Promotion {
   titleEn: string;
   captionAr: string;
   captionEn: string;
-  postUrl: string;
+  postUrl?: string;
+  postUrlVisible?: boolean;
   enabled?: boolean;
 }
 
@@ -74,6 +75,8 @@ export const PromotionsCarousel: React.FC = () => {
 
   const activeTitle = language === "ar" ? activePromotion.titleAr : activePromotion.titleEn || activePromotion.titleAr;
   const activeCaption = language === "ar" ? activePromotion.captionAr : activePromotion.captionEn || activePromotion.captionAr;
+  const postUrl = activePromotion.postUrl?.trim() || "";
+  const showPostButton = activePromotion.postUrlVisible !== false && Boolean(postUrl);
   const isArabic = language === "ar";
 
   return (
@@ -164,15 +167,17 @@ export const PromotionsCarousel: React.FC = () => {
               </span>
               <h2 className={`${isArabic ? "font-cairo" : "font-poppins"} text-3xl font-bold`}>{activeTitle}</h2>
               <p className={`mt-2 ${isArabic ? "font-cairo" : "font-poppins"} text-sm text-white/75`}>{activeCaption}</p>
-              <a
-                href={activePromotion.postUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`pointer-events-auto mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#D4A017]/60 hover:bg-[#D4A017]/15 ${isArabic ? "font-cairo" : "font-poppins"}`}
-              >
-                {isArabic ? "عرض المنشور" : "View Post"}
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              {showPostButton && (
+                <a
+                  href={postUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`pointer-events-auto mt-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#D4A017]/60 hover:bg-[#D4A017]/15 ${isArabic ? "font-cairo" : "font-poppins"}`}
+                >
+                  {isArabic ? "عرض المنشور" : "View Post"}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
             </motion.div>
           )}
         </div>

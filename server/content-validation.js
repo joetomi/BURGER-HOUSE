@@ -106,18 +106,23 @@ export const validatePromotions = (promotions) => {
     if (ids.has(id)) throw new Error(`معرّف المنشور مكرر: ${id}`);
     ids.add(id);
 
-    const postUrl = cleanText(promotion?.postUrl, "رابط المنشور", 500);
-    let parsedUrl;
-    try {
-      parsedUrl = new URL(postUrl);
-    } catch {
-      throw new Error("رابط منشور فيسبوك غير صالح.");
-    }
-    if (
-      parsedUrl.protocol !== "https:" ||
-      (parsedUrl.hostname !== "facebook.com" && !parsedUrl.hostname.endsWith(".facebook.com"))
-    ) {
-      throw new Error("يجب استخدام رابط منشور Facebook صالح.");
+    const postUrlVisible = promotion?.postUrlVisible !== false;
+    const rawPostUrl = typeof promotion?.postUrl === "string" ? promotion.postUrl.trim() : "";
+    let postUrl = "";
+    if (rawPostUrl) {
+      if (rawPostUrl.length > 500) throw new Error("رابط المنشور يجب ألا يتجاوز 500 حرفاً.");
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(rawPostUrl);
+      } catch {
+        throw new Error("رابط المنشور غير صالح.");
+      }
+      if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+        throw new Error("يجب أن يبدأ رابط المنشور بـ https:// أو http://.");
+      }
+      postUrl = rawPostUrl;
+    } else if (postUrlVisible) {
+      throw new Error("أدخل رابط المنشور أو أوقف خيار إظهار زر عرض المنشور.");
     }
 
     const image = cleanText(promotion?.image, "صورة المنشور", 180);
@@ -131,6 +136,7 @@ export const validatePromotions = (promotions) => {
       captionAr: cleanText(promotion?.captionAr, "وصف المنشور بالعربية", 300),
       captionEn: cleanText(promotion?.captionEn || promotion?.captionAr, "وصف المنشور بالإنجليزية", 300),
       postUrl,
+      postUrlVisible,
       enabled: cleanEnabled(promotion?.enabled),
     };
   });

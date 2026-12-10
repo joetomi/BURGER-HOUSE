@@ -36,6 +36,7 @@ export interface AdminPromotion {
   captionAr: string;
   captionEn: string;
   postUrl: string;
+  postUrlVisible?: boolean;
   enabled: boolean;
   pendingImage?: PendingImage;
 }
