@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { getAdminSession, loadAdminContent, loginAdmin, logoutAdmin, publishAdminContent } from "./api";
 import { useSessionScroll, useSessionState } from "@/lib/session";
-import { ImageCropDialog } from "./ImageCropDialog";
+import { ImageCropPicker } from "./ImageCropDialog";
 import type {
   AdminContentResponse,
   AdminMenuCategory,
@@ -158,7 +158,6 @@ interface MenuEditorProps {
 
 const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) => {
   const [selectedId, setSelectedId] = useSessionState<string>(`bh-admin-category-${title}`, categories[0]?.id || "", (value) => typeof value === "string");
-  const [cropRequest, setCropRequest] = useState<{ file: File; id: string } | null>(null);
   const selectedIndex = categories.findIndex((category) => category.id === selectedId);
   const selected = categories[selectedIndex] || categories[0];
 
@@ -299,15 +298,11 @@ const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) 
                     alt={`صورة قسم ${selected.titleAr}`} className="block h-auto w-full" />
                 </div>
                 <p className="mt-2 text-xs text-white/45">اختر صورة بأي أبعاد، وبعدها حدّد الجزء الظاهر في إطار القسم.</p>
-                <label className={`${buttonClass} mt-3 cursor-pointer bg-[#D4A017] text-black hover:bg-[#E2B22D]`}>
+                <ImageCropPicker key={selected.id} id={selected.id} directory="categories" label="رفع صورة للقسم"
+                  className={`${buttonClass} mt-3 cursor-pointer bg-[#D4A017] text-black hover:bg-[#E2B22D]`}
+                  onApply={(pendingImage) => updateSelected({ image: pendingImage.publicPath, pendingImage })}>
                   <ImagePlus className="h-4 w-4" /> رفع صورة للقسم
-                  <input key={selected.id} type="file" accept="image/*" className="hidden" aria-label="رفع صورة للقسم"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      if (file) setCropRequest({ file, id: selected.id });
-                    }} />
-                </label>
+                </ImageCropPicker>
               </div>
 
               <div className="mt-5 flex items-center justify-between gap-3">
@@ -592,14 +587,6 @@ const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) 
           )}
         </div>
       </div>
-      {cropRequest && (
-        <ImageCropDialog {...cropRequest} directory="categories" onClose={() => setCropRequest(null)}
-          onApply={(pendingImage) => {
-            onChange(categories.map((category) => category.id === cropRequest.id
-              ? { ...category, image: pendingImage.publicPath, pendingImage } : category));
-            setCropRequest(null);
-          }} />
-      )}
     </section>
   );
 };
@@ -608,7 +595,6 @@ const PromotionsEditor: React.FC<{
   promotions: AdminPromotion[];
   onChange: (promotions: AdminPromotion[]) => void;
 }> = ({ promotions, onChange }) => {
-  const [cropRequest, setCropRequest] = useState<{ file: File; id: string } | null>(null);
   const update = (id: string, patch: Partial<AdminPromotion>) =>
     onChange(promotions.map((promotion) => (promotion.id === id ? { ...promotion, ...patch } : promotion)));
 
@@ -659,20 +645,11 @@ const PromotionsEditor: React.FC<{
                     </div>
                   )}
                 </div>
-                <label className={`${buttonClass} mt-3 w-full cursor-pointer bg-white/8 text-white hover:bg-white/12`}>
+                <ImageCropPicker id={promotion.id} directory="promotions" label={`اختيار صورة ${promotion.titleAr}`}
+                  className={`${buttonClass} mt-3 w-full cursor-pointer bg-white/8 text-white hover:bg-white/12`}
+                  onApply={(pendingImage) => update(promotion.id, { image: pendingImage.publicPath, pendingImage })}>
                   <ImagePlus className="h-4 w-4" /> اختيار صورة
-                  <input
-                    type="file"
-                    accept="image/*"
-                    aria-label={`اختيار صورة ${promotion.titleAr}`}
-                    className="hidden"
-                    onChange={async (event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = "";
-                      if (file) setCropRequest({ file, id: promotion.id });
-                    }}
-                  />
-                </label>
+                </ImageCropPicker>
               </div>
 
               <div className="min-w-0">
@@ -745,13 +722,6 @@ const PromotionsEditor: React.FC<{
         ))}
         {promotions.length === 0 && <p className="rounded-2xl border border-dashed border-white/10 py-16 text-center text-white/35">لا توجد منشورات.</p>}
       </div>
-      {cropRequest && (
-        <ImageCropDialog {...cropRequest} directory="promotions" onClose={() => setCropRequest(null)}
-          onApply={(pendingImage) => {
-            update(cropRequest.id, { image: pendingImage.publicPath, pendingImage });
-            setCropRequest(null);
-          }} />
-      )}
     </section>
   );
 };

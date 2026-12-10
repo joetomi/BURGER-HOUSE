@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
-import { Check, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent, ReactNode, RefObject } from "react";
+import { flushSync } from "react-dom";
+import { Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { prepareCroppedImage } from "./image";
 import type { ImageCrop, ImageDirectory } from "./image";
 import type { PendingImage } from "./types";
@@ -15,15 +16,22 @@ interface Point {
   y: number;
 }
 
-interface ImageCropDialogProps {
-  file: File;
+interface ImageCropPickerProps {
   id: string;
   directory: ImageDirectory;
   onApply: (image: PendingImage) => void;
+  className: string;
+  label: string;
+  children: ReactNode;
+}
+
+interface ImageCropDialogProps extends Pick<ImageCropPickerProps, "id" | "directory" | "onApply"> {
+  pickerRef: RefObject<HTMLInputElement>;
   onClose: () => void;
 }
 
 const centered: Point = { x: 0.5, y: 0.5 };
+const imageLoadError = "المتصفح ما قدرش يفتح الصورة. جرّب ملف صورة آخر.";
 const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
 
 function CropPreview({ src, size, crop, label }: { src: string; size: Size; crop: ImageCrop; label: string }) {
@@ -47,12 +55,37 @@ function CropPreview({ src, size, crop, label }: { src: string; size: Size; crop
   );
 }
 
-export function ImageCropDialog({ file, id, directory, onApply, onClose }: ImageCropDialogProps) {
+export function ImageCropPicker({ id, directory, onApply, className, label, children }: ImageCropPickerProps) {
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState(false);
+  const close = useCallback(() => setEditing(false), []);
+
+  const openPicker = () => {
+    // Keep the native picker in the button's user gesture, with the loader already mounted.
+    flushSync(() => setEditing(true));
+    pickerRef.current?.click();
+  };
+
+  return (
+    <>
+      <button type="button" className={className} aria-label={label} aria-haspopup="dialog" onClick={openPicker}>
+        {children}
+      </button>
+      {editing && (
+        <ImageCropDialog id={id} directory={directory} pickerRef={pickerRef} onClose={close}
+          onApply={(image) => { onApply(image); close(); }} />
+      )}
+    </>
+  );
+}
+
+function ImageCropDialog({ pickerRef, id, directory, onApply, onClose }: ImageCropDialogProps) {
   const titleId = useId();
   const instructionsId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const dragRef = useRef<{ pointerId: number; start: Point; crop: ImageCrop; scale: number } | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [source, setSource] = useState("");
   const [size, setSize] = useState<Size | null>(null);
   const [center, setCenter] = useState(centered);
@@ -62,14 +95,40 @@ export function ImageCropDialog({ file, id, directory, onApply, onClose }: Image
   const isPromotion = directory === "promotions";
   const aspect = isPromotion ? 4 / 5 : 5 / 3;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    const url = URL.createObjectURL(file);
-    setSource(url);
+    const picker = pickerRef.current;
+    const cancelPick = (event: Event) => {
+      event.stopPropagation();
+      onClose();
+    };
+    picker?.addEventListener("cancel", cancelPick);
     dialog?.showModal();
     return () => {
+      picker?.removeEventListener("cancel", cancelPick);
       dialog?.close();
-      URL.revokeObjectURL(url);
+    };
+  }, [onClose, pickerRef]);
+
+  useEffect(() => {
+    if (!file) return;
+    let url: string | undefined;
+    let decodeFrame = 0;
+    // Allow one paint of the loader before handing the selected file to the image decoder.
+    const paintFrame = requestAnimationFrame(() => {
+      decodeFrame = requestAnimationFrame(() => {
+        try {
+          url = URL.createObjectURL(file);
+          setSource(url);
+        } catch {
+          setError(imageLoadError);
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(paintFrame);
+      cancelAnimationFrame(decodeFrame);
+      if (url) URL.revokeObjectURL(url);
     };
   }, [file]);
 
@@ -126,6 +185,18 @@ export function ImageCropDialog({ file, id, directory, onApply, onClose }: Image
     moveCrop(crop, direction.x * step, direction.y * step);
   };
 
+  const showImage = async (image: HTMLImageElement) => {
+    const url = image.currentSrc;
+    try {
+      await image.decode?.();
+      if (imageRef.current === image && image.currentSrc === url) {
+        setSize({ width: image.naturalWidth, height: image.naturalHeight });
+      }
+    } catch {
+      if (imageRef.current === image && image.currentSrc === url) setError(imageLoadError);
+    }
+  };
+
   const apply = async () => {
     const image = imageRef.current;
     if (!image || !crop || saving) return;
@@ -146,22 +217,39 @@ export function ImageCropDialog({ file, id, directory, onApply, onClose }: Image
       dir="rtl"
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); if (!saving) onClose(); }}
-      className="m-auto max-h-[92dvh] w-[calc(100%_-_1.5rem)] max-w-4xl overflow-y-auto rounded-2xl border border-white/15 bg-[#171717] text-white shadow-2xl backdrop:bg-black/75"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-[#171717] text-white shadow-2xl backdrop:bg-black/75 sm:m-auto sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%_-_1.5rem)] sm:max-w-4xl sm:rounded-2xl sm:border sm:border-white/15"
     >
-      <div className="space-y-4 p-4 sm:p-6">
-        <header className="flex items-start justify-between gap-4">
+      <input
+        ref={pickerRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => {
+          const chosenFile = event.currentTarget.files?.[0];
+          if (chosenFile) setFile(chosenFile);
+          else onClose();
+        }}
+      />
+      <div className="flex h-full max-h-[100dvh] flex-col sm:h-auto sm:max-h-[92dvh]">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/10 px-4 pb-3 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:pt-5">
           <div>
             <h2 id={titleId} className="text-lg font-bold sm:text-xl">{isPromotion ? "قص صورة المنشور" : "قص صورة القسم"}</h2>
-            <p id={instructionsId} className="mt-1 text-sm text-white/65">حرّك الإطار بالسحب أو بالأسهم، واستعمل التكبير لاختيار الجزء الظاهر.</p>
+            <p id={instructionsId} className="mt-1 text-sm text-white/65">اسحب الإطار واستعمل التكبير لاختيار الجزء الظاهر.</p>
           </div>
           <button type="button" onClick={onClose} disabled={saving} aria-label="إغلاق محرر الصورة" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-50">
             <X size={20} aria-hidden="true" />
           </button>
         </header>
 
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
-          <div className="min-w-0 space-y-3">
-            <div className="rounded-xl bg-black/40 p-2">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-3 sm:p-6">
+          {!crop && !error && (
+            <div role="status" className="flex min-h-56 flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-white/70">
+              <LoaderCircle aria-hidden="true" className="h-10 w-10 text-[#D4A017] motion-safe:animate-spin" />
+              <span>جاري تحميل الصورة…</span>
+            </div>
+          )}
+          <div className={crop ? "grid grid-cols-[minmax(0,1fr)_5.75rem] items-start gap-3 sm:grid-cols-[minmax(0,1fr)_11rem] sm:gap-4" : "hidden"}>
+            <div className="col-span-2 min-w-0 rounded-xl bg-black/40 p-2 sm:col-span-1">
               <div
                 tabIndex={crop ? 0 : -1}
                 role="group"
@@ -180,10 +268,11 @@ export function ImageCropDialog({ file, id, directory, onApply, onClose }: Image
                   ref={imageRef}
                   src={source}
                   alt="الصورة الأصلية"
+                  decoding="async"
                   draggable={false}
-                  className="pointer-events-none block max-h-[42dvh] w-auto max-w-full select-none sm:max-h-[52dvh]"
-                  onLoad={(event) => setSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
-                  onError={() => setError("المتصفح ما قدرش يفتح الصورة. جرّب ملف صورة آخر.")}
+                  className="pointer-events-none block max-h-[46dvh] w-auto max-w-full select-none sm:max-h-[52dvh]"
+                  onLoad={(event) => void showImage(event.currentTarget)}
+                  onError={() => setError(imageLoadError)}
                 />}
                 {size && crop && (
                   <div
@@ -199,36 +288,38 @@ export function ImageCropDialog({ file, id, directory, onApply, onClose }: Image
                   </div>
                 )}
               </div>
-              {!crop && !error && <p role="status" className="p-4 text-center text-sm text-white/60">جاري فتح الصورة…</p>}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm text-white/75">
-                <span>التكبير</span>
+            <div className="min-w-0 sm:flex sm:items-end sm:gap-3">
+              <label className="block min-w-0 flex-1 text-sm text-white/75">
+                <span className="flex items-center justify-between gap-2">
+                  <span>التكبير</span>
+                  <span dir="ltr" className="tabular-nums">{Math.round(zoom * 100)}%</span>
+                </span>
                 <input aria-label="التكبير" type="range" dir="ltr" min={1} max={4} step={0.05} value={zoom}
                   onChange={(event) => setZoom(event.currentTarget.valueAsNumber)} disabled={!crop || saving}
-                  className="min-w-0 flex-1 accent-[#D4A017]" />
-                <span dir="ltr" className="w-11 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+                  className="block h-11 w-full accent-[#D4A017]" />
               </label>
               <button type="button" onClick={() => { setZoom(1); setCenter(centered); }} disabled={!crop || saving}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/5 px-3 text-sm hover:bg-white/10 disabled:opacity-45">
                 <RotateCcw size={15} aria-hidden="true" /> إعادة الضبط
               </button>
             </div>
-          </div>
 
-          {size && crop && (
-            <div className="w-full max-w-[176px]">
-              <CropPreview src={source} size={size} crop={crop} label={isPromotion ? "معاينة الإعلان" : "معاينة القسم"} />
-            </div>
-          )}
+            {size && crop && (
+              <div className="min-w-0 sm:col-start-2 sm:row-span-2 sm:row-start-1">
+                <CropPreview src={source} size={size} crop={crop} label={isPromotion ? "معاينة الإعلان" : "معاينة القسم"} />
+              </div>
+            )}
+          </div>
+          {error && <p role="alert" className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
         </div>
 
-        {error && <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
-        <footer className="flex justify-end gap-2 border-t border-white/10 pt-3">
-          <button type="button" onClick={onClose} disabled={saving} className="min-h-11 rounded-xl bg-white/5 px-4 text-sm hover:bg-white/10 disabled:opacity-50">إلغاء</button>
+        <footer className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-white/10 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:flex sm:justify-end sm:px-6">
+          <button type="button" onClick={onClose} disabled={saving} className="min-h-12 rounded-xl bg-white/5 px-4 text-sm hover:bg-white/10 disabled:opacity-50">إلغاء</button>
           <button type="button" onClick={() => void apply()} disabled={!crop || saving}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#D4A017] px-4 text-sm font-bold text-black hover:bg-[#E2B22D] disabled:opacity-50">
-            <Check size={17} aria-hidden="true" /> {saving ? "جاري تجهيز الصورة…" : "اعتماد القص"}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D4A017] px-4 text-sm font-bold text-black hover:bg-[#E2B22D] disabled:opacity-50">
+            {saving ? <LoaderCircle size={17} aria-hidden="true" className="motion-safe:animate-spin" /> : <Check size={17} aria-hidden="true" />}
+            {saving ? "جاري تجهيز الصورة…" : "اعتماد القص"}
           </button>
         </footer>
       </div>
