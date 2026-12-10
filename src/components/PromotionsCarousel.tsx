@@ -85,10 +85,10 @@ export const PromotionsCarousel: React.FC = () => {
         <div className="mt-4 h-px w-12 bg-[#D4A017]/70" />
       </div>
 
-      <div className="mx-auto w-full max-w-4xl">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] border border-white/10 bg-[#111111] shadow-[0_24px_70px_rgba(0,0,0,0.38)] sm:aspect-[16/8]">
+      <div className="mx-auto w-full max-w-[400px]">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] border border-white/10 bg-[#111111] shadow-[0_24px_70px_rgba(0,0,0,0.38)]">
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 z-40 flex gap-1.5 p-4 sm:p-5"
+            className="pointer-events-none absolute inset-x-0 top-0 z-40 flex gap-1.5 p-4"
             dir="ltr"
             aria-hidden="true"
           >
@@ -156,14 +156,14 @@ export const PromotionsCarousel: React.FC = () => {
               initial={{ opacity: shouldReduceMotion ? 1 : 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: shouldReduceMotion ? 0 : SLIDE_TRANSITION_DURATION, ease: "easeOut" }}
-              className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 p-6 text-white sm:p-8 md:p-10 ${isArabic ? "text-right" : "text-left"}`}
+              className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 p-6 text-white ${isArabic ? "text-right" : "text-left"}`}
               dir={isArabic ? "rtl" : "ltr"}
             >
               <span className={`mb-3 inline-flex rounded-full border border-white/15 bg-black/35 px-3 py-1.5 text-[10px] font-semibold text-white/80 backdrop-blur-md ${isArabic ? "font-cairo" : "font-poppins"}`}>
                 {isArabic ? "منشوراتنا المميزة" : "Featured Posts"}
               </span>
-              <h2 className={`${isArabic ? "font-cairo" : "font-poppins"} text-3xl font-bold sm:text-4xl`}>{activeTitle}</h2>
-              <p className={`mt-2 ${isArabic ? "font-cairo" : "font-poppins"} text-sm text-white/75 sm:text-base`}>{activeCaption}</p>
+              <h2 className={`${isArabic ? "font-cairo" : "font-poppins"} text-3xl font-bold`}>{activeTitle}</h2>
+              <p className={`mt-2 ${isArabic ? "font-cairo" : "font-poppins"} text-sm text-white/75`}>{activeCaption}</p>
               <a
                 href={activePromotion.postUrl}
                 target="_blank"

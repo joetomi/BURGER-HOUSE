@@ -9,7 +9,7 @@ const MAP_EMBED_URL =
   "https://www.google.com/maps?q=32.3687626,15.0824737&z=16&output=embed";
 
 const OPENING_HOURS = [
-  { ar: "السبت – الخميس", en: "Saturday – Thursday", arTime: "12 ظهراً – 12 منتصف الليل", enTime: "12 PM – 12 AM" },
+  { ar: "السبت – الخميس", en: "Saturday – Thursday", arTime: "7 صباحاً – 12 منتصف الليل", enTime: "7 AM – 12 AM" },
   { ar: "الجمعة", en: "Friday", arTime: "4 مساءً – 12 منتصف الليل", enTime: "4 PM – 12 AM" },
 ];
 

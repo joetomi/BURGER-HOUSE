@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { getAdminSession, loadAdminContent, loginAdmin, logoutAdmin, publishAdminContent } from "./api";
 import { useSessionScroll, useSessionState } from "@/lib/session";
-import { preparePromotionImage } from "./image";
+import { ImageCropDialog } from "./ImageCropDialog";
 import type {
   AdminContentResponse,
   AdminMenuCategory,
@@ -158,8 +158,7 @@ interface MenuEditorProps {
 
 const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) => {
   const [selectedId, setSelectedId] = useSessionState<string>(`bh-admin-category-${title}`, categories[0]?.id || "", (value) => typeof value === "string");
-  const latestEditor = useRef({ categories, onChange });
-  latestEditor.current = { categories, onChange };
+  const [cropRequest, setCropRequest] = useState<{ file: File; id: string } | null>(null);
   const selectedIndex = categories.findIndex((category) => category.id === selectedId);
   const selected = categories[selectedIndex] || categories[0];
 
@@ -170,16 +169,6 @@ const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) 
   const updateSelected = (patch: Partial<AdminMenuCategory>) => {
     if (!selected) return;
     onChange(categories.map((category) => (category.id === selected.id ? { ...category, ...patch } : category)));
-  };
-
-  const uploadCategoryImage = async (file: File, categoryId: string) => {
-    try {
-      const pendingImage = await preparePromotionImage(file, categoryId, "categories");
-      latestEditor.current.onChange(latestEditor.current.categories.map((category) => category.id === categoryId
-        ? { ...category, image: pendingImage.publicPath, pendingImage } : category));
-    } catch (imageError) {
-      window.alert(imageError instanceof Error ? imageError.message : "تعذر تجهيز الصورة.");
-    }
   };
 
   const addCategory = () => {
@@ -309,14 +298,14 @@ const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) 
                   <img src={selected.pendingImage?.previewUrl || selected.image || "/category-default.svg"}
                     alt={`صورة قسم ${selected.titleAr}`} className="block h-auto w-full" />
                 </div>
-                <p className="mt-2 text-xs text-white/45">صورة أفقية مستطيلة، ويتكيف الإطار مع أبعادها. إخفاؤها لا يحذفها، ويمكنك استبدالها في أي وقت.</p>
+                <p className="mt-2 text-xs text-white/45">اختر صورة بأي أبعاد، وبعدها حدّد الجزء الظاهر في إطار القسم.</p>
                 <label className={`${buttonClass} mt-3 cursor-pointer bg-[#D4A017] text-black hover:bg-[#E2B22D]`}>
                   <ImagePlus className="h-4 w-4" /> رفع صورة للقسم
-                  <input key={selected.id} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="رفع صورة للقسم"
+                  <input key={selected.id} type="file" accept="image/*" className="hidden" aria-label="رفع صورة للقسم"
                     onChange={(event) => {
                       const file = event.target.files?.[0];
                       event.target.value = "";
-                      if (file) void uploadCategoryImage(file, selected.id);
+                      if (file) setCropRequest({ file, id: selected.id });
                     }} />
                 </label>
               </div>
@@ -603,6 +592,14 @@ const MenuEditor: React.FC<MenuEditorProps> = ({ title, categories, onChange }) 
           )}
         </div>
       </div>
+      {cropRequest && (
+        <ImageCropDialog {...cropRequest} directory="categories" onClose={() => setCropRequest(null)}
+          onApply={(pendingImage) => {
+            onChange(categories.map((category) => category.id === cropRequest.id
+              ? { ...category, image: pendingImage.publicPath, pendingImage } : category));
+            setCropRequest(null);
+          }} />
+      )}
     </section>
   );
 };
@@ -611,6 +608,7 @@ const PromotionsEditor: React.FC<{
   promotions: AdminPromotion[];
   onChange: (promotions: AdminPromotion[]) => void;
 }> = ({ promotions, onChange }) => {
+  const [cropRequest, setCropRequest] = useState<{ file: File; id: string } | null>(null);
   const update = (id: string, patch: Partial<AdminPromotion>) =>
     onChange(promotions.map((promotion) => (promotion.id === id ? { ...promotion, ...patch } : promotion)));
 
@@ -665,19 +663,13 @@ const PromotionsEditor: React.FC<{
                   <ImagePlus className="h-4 w-4" /> اختيار صورة
                   <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/*"
+                    aria-label={`اختيار صورة ${promotion.titleAr}`}
                     className="hidden"
                     onChange={async (event) => {
                       const file = event.target.files?.[0];
-                      if (!file) return;
-                      try {
-                        const pendingImage = await preparePromotionImage(file, promotion.id);
-                        update(promotion.id, { image: pendingImage.publicPath, pendingImage });
-                      } catch (imageError) {
-                        window.alert(imageError instanceof Error ? imageError.message : "تعذر تجهيز الصورة.");
-                      } finally {
-                        event.target.value = "";
-                      }
+                      event.target.value = "";
+                      if (file) setCropRequest({ file, id: promotion.id });
                     }}
                   />
                 </label>
@@ -753,6 +745,13 @@ const PromotionsEditor: React.FC<{
         ))}
         {promotions.length === 0 && <p className="rounded-2xl border border-dashed border-white/10 py-16 text-center text-white/35">لا توجد منشورات.</p>}
       </div>
+      {cropRequest && (
+        <ImageCropDialog {...cropRequest} directory="promotions" onClose={() => setCropRequest(null)}
+          onApply={(pendingImage) => {
+            update(cropRequest.id, { image: pendingImage.publicPath, pendingImage });
+            setCropRequest(null);
+          }} />
+      )}
     </section>
   );
 };
