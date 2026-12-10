@@ -20,6 +20,16 @@
       "captionEn": "Beef quesadilla, Burger House style.",
       "postUrl": "https://www.facebook.com/burgerhousemisurata/posts/pfbid028iNaFwoAU99Qz1eGugPj9xXwqbYGj542UQ1zjwe2pVczoDNSKozYSGUZBKKWgmo2l",
       "enabled": true
+    },
+    {
+      "id": "promotion-mxhswlmg-ta0v",
+      "image": "/promotions/promotion-mxhswlmg-ta0v-1796921910388.jpg",
+      "titleAr": "منشور جديد",
+      "titleEn": "New Promotion",
+      "captionAr": "أضف وصف المنشور",
+      "captionEn": "Add promotion caption",
+      "postUrl": "https://www.facebook.com/burgerhousemisurata",
+      "enabled": true
     }
   ]
 }
