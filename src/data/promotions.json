@@ -2,13 +2,25 @@
   "version": 1,
   "items": [
     {
-      "id": "fresh-orange-juice",
-      "image": "/ad-fresh-orange-juice.jpg",
-      "titleAr": "عصير برتقال طبيعي",
-      "titleEn": "Fresh Orange Juice",
-      "captionAr": "جديدنا: عصير برتقال طبيعي ومنعش 🍊",
-      "captionEn": "New: fresh and refreshing orange juice.",
-      "postUrl": "https://www.facebook.com/burgerhousemisurata/posts/pfbid02LoB3iTvwpE55jGkcoBQSh2mCaCjZUzv2Xy4c1kKxwuVig5qkUEqeYF6NiAJXM82dl",
+      "id": "burger-house-tour",
+      "image": "/ad-burger-house-tour.mp4",
+      "poster": "/ad-burger-house-tour-poster.jpg",
+      "titleAr": "جولة في برجر هاوس",
+      "titleEn": "Inside Burger House",
+      "captionAr": "من القهوة المختصة إلى البرجر الطازج في مكان واحد 🍔☕",
+      "captionEn": "From specialty coffee to fresh burgers in one place.",
+      "postUrl": "",
+      "postUrlVisible": false,
+      "enabled": true
+    },
+    {
+      "id": "promotion-mxhswlmg-ta0v",
+      "image": "/promotions/promotion-mxhswlmg-ta0v-1796921910388.jpg",
+      "titleAr": "جرانولا",
+      "titleEn": "Granola",
+      "captionAr": "جرانولا ريتش",
+      "captionEn": "Granola Rich",
+      "postUrl": "https://www.instagram.com/p/Dgc8qaqiJFc/?img_index=2&jplx=NDB2OTM5YTBia2t6",
       "postUrlVisible": true,
       "enabled": true
     },
@@ -24,26 +36,14 @@
       "enabled": true
     },
     {
-      "id": "promotion-mxhswlmg-ta0v",
-      "image": "/promotions/promotion-mxhswlmg-ta0v-1796921910388.jpg",
-      "titleAr": "منشور جديد",
-      "titleEn": "New Promotion",
-      "captionAr": "أضف وصف المنشور",
-      "captionEn": "Add promotion caption",
-      "postUrl": "https://www.instagram.com/p/Dgc8qaqiJFc/?img_index=2&jplx=NDB2OTM5YTBia2t6",
+      "id": "fresh-orange-juice",
+      "image": "/ad-fresh-orange-juice.jpg",
+      "titleAr": "عصير برتقال طبيعي",
+      "titleEn": "Fresh Orange Juice",
+      "captionAr": "جديدنا: عصير برتقال طبيعي ومنعش 🍊",
+      "captionEn": "New: fresh and refreshing orange juice.",
+      "postUrl": "https://www.facebook.com/burgerhousemisurata/posts/pfbid02LoB3iTvwpE55jGkcoBQSh2mCaCjZUzv2Xy4c1kKxwuVig5qkUEqeYF6NiAJXM82dl",
       "postUrlVisible": true,
-      "enabled": true
-    },
-    {
-      "id": "burger-house-tour",
-      "image": "/ad-burger-house-tour.mp4",
-      "poster": "/ad-burger-house-tour-poster.jpg",
-      "titleAr": "جولة في برجر هاوس",
-      "titleEn": "Inside Burger House",
-      "captionAr": "من القهوة المختصة إلى البرجر الطازج في مكان واحد 🍔☕",
-      "captionEn": "From specialty coffee to fresh burgers in one place.",
-      "postUrl": "",
-      "postUrlVisible": false,
       "enabled": true
     }
   ]
