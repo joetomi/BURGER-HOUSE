@@ -111,7 +111,7 @@ export const MenuSection: React.FC = () => {
   };
 
   return (
-    <section id="menu" className="relative pt-4 pb-12 px-4 sm:px-6 max-w-6xl mx-auto min-h-screen">
+    <section id="menu" className="relative [--menu-gutter:1rem] sm:[--menu-gutter:1.5rem] px-[var(--menu-gutter)] pt-4 pb-12 max-w-6xl mx-auto min-h-screen">
       {/* Menu Main Section Header */}
       <div className="text-center mb-8" dir={language === "ar" ? "rtl" : "ltr"}>
         <span
@@ -182,7 +182,7 @@ export const MenuSection: React.FC = () => {
       {/* Menu Wrapper bounding Sticky Dock behavior */}
       <div className="relative">
         {/* Pure Native Sticky Top Dock */}
-        <div className="sticky top-4 sm:top-6 z-50 flex justify-center mb-8 pointer-events-none">
+        <div className="menu-category-bar sticky top-4 sm:top-6 z-50 flex justify-center mb-8 pointer-events-none">
           <div className="pointer-events-auto relative max-w-[94vw] sm:max-w-max max-sm:bg-[#151515] sm:bg-[#121212]/94 sm:backdrop-blur-2xl border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] rounded-full p-1.5 sm:p-2 flex items-center">
             <div
               ref={floatingContainerRef}
@@ -212,7 +212,7 @@ export const MenuSection: React.FC = () => {
         </div>
 
         {/* Full Categories Listing */}
-        <div className="space-y-14 sm:space-y-20">
+        <div className="menu-category-list space-y-14 sm:space-y-20">
           {menuData.map((category: MenuCategory) => {
             const halfLength = Math.ceil(category.items.length / 2);
             const col1 = category.items.slice(0, halfLength);
