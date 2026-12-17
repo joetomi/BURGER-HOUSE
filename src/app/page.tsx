@@ -13,7 +13,7 @@ import { LocationSection } from "@/components/LocationSection";
 export default function Home() {
   return (
     <LanguageProvider>
-      <main className="menu-page min-h-screen bg-transparent font-poppins text-[#FFFFFF] selection:bg-[#D4A017]/30 selection:text-[#FFFFFF]">
+      <main className="min-h-screen bg-transparent font-poppins text-[#FFFFFF] selection:bg-[#D4A017]/30 selection:text-[#FFFFFF]">
         <LanguageSwitcher />
         <Hero />
         <PromotionsCarousel />
