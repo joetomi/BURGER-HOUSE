@@ -131,12 +131,20 @@
   overflow-y: auto;
 }
 
-/* iOS must keep the document scroller unclipped when its toolbar collapses.
-   Clip horizontal decoration on the content root instead. */
+/* Keep the document scroller unclipped as Safari's toolbar collapses.
+   Clip the category contents separately so the sticky bar has no clipping
+   ancestor in WebKit (bug 247130). */
 @supports (-webkit-touch-callout: none) {
   html, body { overflow: visible; }
-  #root { overflow-x: clip; }
+  #root:not(:has(> .menu-page)) { overflow-x: clip; }
 
+  .menu-category-list {
+    margin-inline: calc(-1 * var(--menu-gutter));
+    padding-inline: var(--menu-gutter);
+    overflow-x: clip;
+  }
+
+  .menu-category-bar { overflow-anchor: none; }
 }
 
 /* A fixed transparent edge sentinel avoids Safari's opaque toolbar sampling.

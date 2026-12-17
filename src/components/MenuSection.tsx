@@ -22,80 +22,60 @@ export const MenuSection: React.FC = () => {
   const { language } = useLanguage();
   const menuData = menuMode === "food" ? MENU_DATA : CAFE_MENU_DATA;
 
-  // Continuous Mathematical Page Partitioning (Zero-gap ScrollSpy)
   useEffect(() => {
+    const sections = menuData.flatMap(({ id }) => {
+      const element = document.getElementById(`category-${id}`);
+      return element ? [{ id, element }] : [];
+    });
+    if (sections.length === 0) return;
+
+    let scrollFrame: number | null = null;
     const handleScrollSpy = () => {
+      scrollFrame = null;
       if (isClickScrolling.current) return;
 
-      const viewportOffset = 160; // Offset below floating sticky navbar
-      const currentY = window.scrollY + viewportOffset;
-
-      // Extract exact absolute Y-top coordinates of all category sections
-      const categoryPositions = menuData.map((category) => {
-        const elem = document.getElementById(`category-${category.id}`);
-        if (elem) {
-          const top = elem.getBoundingClientRect().top + window.pageYOffset;
-          return { id: category.id, top };
-        }
-        return null;
-      }).filter((item): item is { id: string; top: number } => item !== null);
-
-      if (categoryPositions.length === 0) return;
-
-      // Zone 0: Before first section top (Hero area) -> Always first category ("burgers")
-      if (currentY < categoryPositions[0].top) {
-        setActiveCategory((prev) => (prev === categoryPositions[0].id ? prev : categoryPositions[0].id));
-        return;
+      const viewportOffset = 160;
+      let activeId = sections[0].id;
+      let previousTop = sections[0].element.getBoundingClientRect().top;
+      for (let index = 1; index < sections.length; index++) {
+        const section = sections[index];
+        const top = section.element.getBoundingClientRect().top;
+        if (viewportOffset < (previousTop + top) / 2) break;
+        activeId = section.id;
+        previousTop = top;
       }
 
-      // Zone N: After last section top -> Always last category ("drinks")
-      const lastIndex = categoryPositions.length - 1;
-      if (currentY >= categoryPositions[lastIndex].top) {
-        setActiveCategory((prev) => (prev === categoryPositions[lastIndex].id ? prev : categoryPositions[lastIndex].id));
-        return;
-      }
-
-      // Midpoint Partitioning between consecutive categories (Zero-gap Coverage)
-      let activeId = categoryPositions[0].id;
-      for (let i = 0; i < categoryPositions.length - 1; i++) {
-        const current = categoryPositions[i];
-        const next = categoryPositions[i + 1];
-        const midpoint = (current.top + next.top) / 2;
-
-        if (currentY >= current.top && currentY < midpoint) {
-          activeId = current.id;
-          break;
-        } else if (currentY >= midpoint && currentY < next.top) {
-          activeId = next.id;
-          break;
-        }
-      }
-
-      if (activeId) {
-        setActiveCategory((prev) => (prev === activeId ? prev : activeId));
-      }
+      setActiveCategory(activeId);
     };
 
-    window.addEventListener("scroll", handleScrollSpy, { passive: true });
-    handleScrollSpy(); // Initial execution
-    return () => window.removeEventListener("scroll", handleScrollSpy);
+    const queueScrollSpy = () => {
+      if (scrollFrame === null && !isClickScrolling.current) {
+        scrollFrame = window.requestAnimationFrame(handleScrollSpy);
+      }
+    };
+    window.addEventListener("scroll", queueScrollSpy, { passive: true });
+    handleScrollSpy();
+    return () => {
+      window.removeEventListener("scroll", queueScrollSpy);
+      if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
+    };
   }, [menuData]);
 
-  // Auto-scroll active tab into view inside floating horizontal dock on mobile
   useEffect(() => {
-    if (activeTabRef.current && floatingContainerRef.current) {
-      const container = floatingContainerRef.current;
-      const tab = activeTabRef.current;
-      const tabLeft = tab.offsetLeft;
-      const tabWidth = tab.offsetWidth;
-      const containerWidth = container.offsetWidth;
+    const container = floatingContainerRef.current;
+    const tab = activeTabRef.current;
+    if (!container || !tab || container.scrollWidth <= container.clientWidth) return;
 
-      container.scrollTo({
-        left: tabLeft - containerWidth / 2 + tabWidth / 2,
-        behavior: "smooth",
-      });
+    // Move only a clipped tab. Viewport coordinates work in both LTR and RTL.
+    const left = container.getBoundingClientRect().left + container.clientLeft;
+    const right = left + container.clientWidth;
+    const tabBounds = tab.getBoundingClientRect();
+    if (tabBounds.left < left - 1) {
+      container.scrollLeft += tabBounds.left - left;
+    } else if (tabBounds.right > right + 1) {
+      container.scrollLeft += tabBounds.right - right;
     }
-  }, [activeCategory]);
+  }, [activeCategory, language, menuData]);
 
   const handleTabClick = (categoryId: string) => {
     isClickScrolling.current = true;
@@ -131,7 +111,7 @@ export const MenuSection: React.FC = () => {
   };
 
   return (
-    <section id="menu" className="relative pt-4 pb-12 px-4 sm:px-6 max-w-6xl mx-auto min-h-screen">
+    <section id="menu" className="relative [--menu-gutter:1rem] sm:[--menu-gutter:1.5rem] px-[var(--menu-gutter)] pt-4 pb-12 max-w-6xl mx-auto min-h-screen">
       {/* Menu Main Section Header */}
       <div className="text-center mb-8" dir={language === "ar" ? "rtl" : "ltr"}>
         <span
@@ -202,11 +182,11 @@ export const MenuSection: React.FC = () => {
       {/* Menu Wrapper bounding Sticky Dock behavior */}
       <div className="relative">
         {/* Pure Native Sticky Top Dock */}
-        <div className="sticky top-4 sm:top-6 z-50 flex justify-center mb-8 pointer-events-none">
-          <div className="pointer-events-auto relative max-w-[94vw] sm:max-w-max bg-[#121212]/94 backdrop-blur-2xl border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] rounded-full p-1.5 sm:p-2 flex items-center">
+        <div className="menu-category-bar sticky top-4 sm:top-6 z-50 flex justify-center mb-8 pointer-events-none">
+          <div className="pointer-events-auto relative max-w-[94vw] sm:max-w-max max-sm:bg-[#151515] sm:bg-[#121212]/94 sm:backdrop-blur-2xl border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.85)] rounded-full p-1.5 sm:p-2 flex items-center">
             <div
               ref={floatingContainerRef}
-              className="flex items-center gap-1.5 overflow-x-auto scrollbar-none no-scrollbar py-0.5 px-1 max-w-full"
+              className="flex min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain scrollbar-none no-scrollbar py-0.5 px-1 max-w-full"
               style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
             >
               {menuData.map((category) => {
@@ -216,7 +196,8 @@ export const MenuSection: React.FC = () => {
                     key={category.id}
                     ref={isActive ? activeTabRef : null}
                     onClick={() => handleTabClick(category.id)}
-                    className={`relative z-10 px-3.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-bold tracking-wider uppercase rounded-full transition-all duration-300 whitespace-nowrap focus:outline-none cursor-pointer shrink-0 ${
+                    aria-current={isActive ? "true" : undefined}
+                    className={`relative z-10 px-3.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-bold tracking-wider uppercase rounded-full transition-[color,background-color,box-shadow] duration-300 whitespace-nowrap focus:outline-none cursor-pointer shrink-0 ${
                       isActive
                         ? "text-[#0F0F0F] bg-[#D4A017] shadow-md shadow-[#D4A017]/25"
                         : "text-[#C7C7C7] hover:text-[#FFFFFF] hover:bg-white/5"
@@ -231,7 +212,7 @@ export const MenuSection: React.FC = () => {
         </div>
 
         {/* Full Categories Listing */}
-        <div className="space-y-14 sm:space-y-20">
+        <div className="menu-category-list space-y-14 sm:space-y-20">
           {menuData.map((category: MenuCategory) => {
             const halfLength = Math.ceil(category.items.length / 2);
             const col1 = category.items.slice(0, halfLength);
