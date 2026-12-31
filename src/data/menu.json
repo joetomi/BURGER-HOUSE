@@ -1651,7 +1651,7 @@
           "id": "ws3",
           "nameAr": "مشروب غازي",
           "nameEn": "Soft Drinks",
-          "price": 6,
+          "price": 5,
           "enabled": true,
           "ingredientsVisible": false,
           "ingredientsAr": "",
